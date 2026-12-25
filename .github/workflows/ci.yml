@@ -1,0 +1,33 @@
+name: Portfolio CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - run: docker compose config --quiet
+      - run: docker compose up --build -d --wait --wait-timeout 90
+      - name: Smoke test container
+        run: |
+          curl -fsS http://127.0.0.1:8080/healthz -o /dev/null
+          curl -fsS http://127.0.0.1:8080/ -o /tmp/index.html
+          grep -q 'Sumit Gujar' /tmp/index.html
+          curl -fsS http://127.0.0.1:8080/Sumit-Gujar-Resume.pdf -o /tmp/check.pdf
+          cmp public/Sumit-Gujar-Resume.pdf /tmp/check.pdf
+      - if: always()
+        run: docker compose down
