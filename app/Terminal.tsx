@@ -19,7 +19,7 @@ const results: Record<string, string> = {
   "ls projects": "online_shop  autoclip  rift-rewind-study  odor-detection",
   help: "whoami  |  pwd  |  ls  |  ls projects\ncat interests.txt  |  cat skills.txt  |  docker ps\nkubectl get pods  |  kubectl get deployments\nkubectl get svc  |  clear  |  reset",
 };
-const initial = ["whoami", "kubectl get pods"];
+const initial = ["kubectl get pods"];
 function Prefix() {
   return (
     <span className="prefix" aria-hidden="true">
@@ -118,11 +118,9 @@ export default function Terminal({ still }: { still: boolean }) {
             <div key={i} className="command">
               <div>
                 <Prefix />
-                {lines === initial && i === 1 ? cmd.slice(0, typed) : cmd}
+                {lines === initial ? cmd.slice(0, typed) : cmd}
               </div>
-              {(lines !== initial || i !== 1 || typed === 16) && (
-                <Output cmd={cmd} />
-              )}
+              {(lines !== initial || typed === 16) && <Output cmd={cmd} />}
             </div>
           ))}
         </div>

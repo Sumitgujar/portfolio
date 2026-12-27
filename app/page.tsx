@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { motion, MotionConfig, useReducedMotion } from "framer-motion";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { motion, MotionConfig } from "framer-motion";
 import {
   MapPin,
   Download,
@@ -8,7 +8,6 @@ import {
   Menu,
   X,
   Mail,
-  Mouse,
   Pause,
   Play,
   GraduationCap,
@@ -20,17 +19,10 @@ import {
 import { FaGithub, FaLinkedin } from "react-icons/fa6";
 import Network from "./Network";
 import Terminal from "./Terminal";
+import { Drawer } from "./Drawer";
 import { Cases, Pipeline } from "./Cases";
 import { github, linkedin, email, skills, repos, steps } from "./content";
-const sections = [
-  "Home",
-  "About",
-  "Skills",
-  "Projects",
-  "Architecture",
-  "Learning Journey",
-  "Contact",
-];
+const sections = ["Home", "Projects", "Skills", "Contact"];
 const id = (title: string) => title.toLowerCase().replace(" ", "-");
 function Logo() {
   return (
@@ -133,36 +125,83 @@ function Header() {
     </header>
   );
 }
-function Section({
-  name,
-  title,
-  intro,
-  children,
-}: {
-  name: string;
-  title: string;
-  intro?: string;
-  children: React.ReactNode;
-}) {
+function Toolkit() {
+  const [active, setActive] = useState(0);
+  const skill = skills[active];
   return (
-    <section id={id(name)} className="block-section">
-      <motion.div
-        className="wrap"
-        initial={{ y: 12, opacity: 0.86 }}
-        whileInView={{ y: 0, opacity: 1 }}
-        viewport={{ once: true, margin: "0px 0px -30px" }}
-        transition={{ duration: 0.45 }}
-      >
-        <div className="eyebrow">{name}</div>
-        <h2>{title}</h2>
-        {intro && <p className="intro">{intro}</p>}
-        {children}
-      </motion.div>
+    <section id="skills" className="block-section">
+      <div className="wrap">
+        <h2>
+          Technical toolkit<span>.</span>
+        </h2>
+        <div className="tools">
+          {skills.map((item, i) => (
+            <button
+              key={item.title}
+              aria-pressed={i === active}
+              onClick={() => setActive(i)}
+              onMouseEnter={() => setActive(i)}
+              onFocus={() => setActive(i)}
+            >
+              <span>
+                {item.icons.slice(0, 2).map((Icon, j) => (
+                  <Icon key={j} size={24} />
+                ))}
+              </span>
+              {item.title}
+            </button>
+          ))}
+        </div>
+        <div className="skill-info" aria-live="polite">
+          <strong>{skill.level}</strong> {skill.items}
+          <p>{skill.note}</p>
+        </div>
+        <div className="extras">
+          <span>
+            <GraduationCap /> B.E. Computer Engineering · Savitribai Phule Pune
+            University · Expected 2027
+          </span>
+          <Drawer
+            title="Learning journey"
+            label={
+              <>
+                <BookOpen size={18} />
+                Learning journey ↗
+              </>
+            }
+          >
+            <ol className="journey">
+              {steps.map(([title, label, note]) => (
+                <li key={title}>
+                  <div>
+                    <h4>{title}</h4>
+                    <span>{label}</span>
+                  </div>
+                  <p>{note}</p>
+                </li>
+              ))}
+            </ol>
+            <a className="btn" href={github + "/90DaysOfDevops"}>
+              Read my learning log
+            </a>
+          </Drawer>
+        </div>
+      </div>
     </section>
   );
 }
+function subscribeMotion(update: () => void) {
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
+
 export default function Home() {
-  const reduced = useReducedMotion(),
+  const reduced = useSyncExternalStore(
+      subscribeMotion,
+      () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      () => false,
+    ),
     [paused, pause] = useState(false);
   const still = !!reduced || paused;
   return (
@@ -183,11 +222,12 @@ export default function Home() {
                 Sumit Gujar<span>.</span>
               </h1>
               <div className="role">
-                Aspiring <span>DevOps & Cloud Engineer</span>
+                <span>DevOps & Cloud Engineer</span>
               </div>
               <p>
-                Building containerized applications, automating deployments, and
-                exploring cloud-native infrastructure.
+                I’m a Computer Engineering student in Pune. I build
+                containerized apps, troubleshoot Kubernetes deployments and
+                automate checks with GitHub Actions.
               </p>
               <div className="actions">
                 <a className="btn primary" href="#projects">
@@ -210,10 +250,6 @@ export default function Home() {
             </div>
           </div>
           <div className="wrap hero-foot">
-            <a href="#about">
-              <Mouse size={18} />
-              Scroll to explore
-            </a>
             {!reduced && (
               <button
                 aria-label={paused ? "Play animations" : "Pause animations"}
@@ -225,146 +261,72 @@ export default function Home() {
             )}
           </div>
         </section>
-        <Section name="About" title="About me">
-          <div className="about">
-            <div>
-              <p>
-                I’m Sumit, a Computer Engineering student in Pune. I like
-                figuring out what happens between a successful build and a
-                request reaching the right container.
-              </p>
-              <p>
-                When my shop wouldn’t open on Kubernetes, I traced the problem
-                through the namespace, Service name and Pod labels. That’s how I
-                learn Linux, Docker and Kubernetes. I’m now working on
-                automating those checks in CI/CD.
-              </p>
+        <section id="projects" className="block-section">
+          <div className="wrap">
+            <div className="section-head">
+              <h2>
+                Featured projects<span>.</span>
+              </h2>
+              <Drawer
+                title="Public repositories"
+                label={
+                  <>
+                    <Code2 size={18} />
+                    Repositories ↗
+                  </>
+                }
+              >
+                <div className="repo-list">
+                  {repos.map(([name, lang, note]) => (
+                    <a key={name} href={github + "/" + name}>
+                      <h4>{name} ↗</h4>
+                      <small>{lang}</small>
+                      <p>{note}</p>
+                    </a>
+                  ))}
+                </div>
+              </Drawer>
             </div>
-            <aside className="panel">
-              <GraduationCap size={30} />
-              <div>
-                <h3>B.E. in Computer Engineering</h3>
-                <p>Savitribai Phule Pune University</p>
-                <span>Expected graduation · 2027</span>
-              </div>
-            </aside>
+            <Cases />
+            <Drawer
+              title="From commit to container"
+              label={
+                <>
+                  <FolderGit2 size={18} />
+                  Explore release pipeline ↗
+                </>
+              }
+            >
+              <p>
+                Reference architecture for a Kubernetes release. Select a stage
+                to see its role.
+              </p>
+              <Pipeline />
+            </Drawer>
           </div>
-        </Section>
-        <Section name="Skills" title="Technical toolkit">
-          <div className="bento">
-            {skills.map((s) => (
-              <motion.article
-                className="panel skill"
-                whileHover={{ y: -3 }}
-                key={s.title}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex gap-3">
-                    {s.icons.map((Icon, i) => (
-                      <Icon key={i} size={26} aria-hidden />
-                    ))}
-                  </div>
-                  <span>{s.level}</span>
-                </div>
-                <h3>{s.title}</h3>
-                <strong>{s.items}</strong>
-                <p>{s.note}</p>
-              </motion.article>
-            ))}
-          </div>
-        </Section>
-        <Section
-          name="Projects"
-          title="Featured projects"
-          intro="Select a component to trace the data flow, or open a case study for the configuration and troubleshooting steps."
-        >
-          <Cases />
-        </Section>
-        <Section
-          name="Architecture"
-          title="From commit to container"
-          intro="Reference architecture for a Kubernetes release. Select a stage to see its role in the pipeline."
-        >
-          <Pipeline />
-        </Section>
-        <Section name="GitHub" title="Public repositories">
-          <div className="repos">
-            {repos.map(([name, lang, note]) => (
-              <a key={name} href={github + "/" + name}>
-                <FaGithub size={23} />
-                <div>
-                  <h3>{name}</h3>
-                  <p>{note}</p>
-                </div>
-                <span>
-                  <Code2 size={16} />
-                  {lang}
-                </span>
-              </a>
-            ))}
-          </div>
-          <a href={github} className="btn">
-            <FaGithub size={18} />
-            View GitHub profile
-          </a>
-        </Section>
-        <Section name="Learning Journey" title="My learning journey">
-          <ol className="journey">
-            {steps.map(([title, label, note], i) => (
-              <li
-                key={title}
-                className={i === 7 ? "future" : i > 4 ? "learning" : ""}
-              >
-                <div>
-                  <h3>{title}</h3>
-                  <span>{label}</span>
-                </div>
-                <p>{note}</p>
-              </li>
-            ))}
-          </ol>
-          <a className="btn" href={github + "/90DaysOfDevops"}>
-            <BookOpen size={17} />
-            Read my learning log
-          </a>
-        </Section>
-        <Section
-          name="Contact"
-          title="Get in touch"
-          intro="I’m looking for internships and entry-level roles in DevOps, cloud engineering and site reliability. If your team is hiring, I’d like to hear about the systems you run."
-        >
-          <div className="actions">
-            <a className="btn primary" href={"mailto:" + email}>
-              <Mail size={18} />
-              {email}
-            </a>
-            <Resume />
-          </div>
-          <div className="contactlinks">
-            <a href={github}>
-              <FaGithub /> GitHub
-            </a>
-            <a href={linkedin}>
-              <FaLinkedin />
-              LinkedIn
-            </a>
-            <a href="/Sumit-Gujar-Resume.pdf">
-              <FileText size={17} />
-              View resume
-            </a>
-          </div>
-        </Section>
+        </section>
+        <Toolkit />
       </main>
-      <footer>
+      <footer id="contact">
         <div className="wrap">
-          <Logo />
-          <div>
-            © {new Date().getFullYear()} Sumit Gujar
-            <p>Built with Next.js, TypeScript, Tailwind CSS & Framer Motion</p>
-          </div>
-          <Social />
-          <a href="#home">
-            Back to top <ChevronsUp size={17} />
+          <h2>
+            Let’s connect<span>.</span>
+          </h2>
+          <a href={"mailto:" + email}>
+            <Mail size={18} />
+            {email}
+          </a>
+          <a href={github}>
+            <FaGithub /> GitHub
+          </a>
+          <a href={linkedin}>
+            <FaLinkedin /> LinkedIn
+          </a>
+          <a href="/Sumit-Gujar-Resume.pdf">
+            <FileText size={17} /> Resume
+          </a>
+          <a href="#home" aria-label="Back to top">
+            <ChevronsUp />
           </a>
         </div>
       </footer>
